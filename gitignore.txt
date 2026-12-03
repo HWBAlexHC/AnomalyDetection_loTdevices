@@ -1,0 +1,32 @@
+#virtual environments
+venv/
+.venv/
+env/
+.env/
+ENV/
+virtualenv/
+*venv*/
+.conda/
+conda-env/
+
+#installed packages and build output
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+site-packages/
+pip-wheel-metadata/
+
+#test and notebook caches
+.pytest_cache/
+.ipynb_checkpoints/
+.coverage
+htmlcov/
+
+#editor files
+.vscode/
+
+#results
+figures/
