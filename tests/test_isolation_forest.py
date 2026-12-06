@@ -7,10 +7,11 @@ from isolation_forest import (
     anomaly_scores,
     build_pipeline,
     choose_threshold,
+    final_scores,
     normal_fit_positions,
     to_predictions,
+    val_summary,
 )
-
 # A helper function to create a toy DataFrame for testing purposes, so that the tests won't need the whole original csv
 def make_toy_df():
     """6 rows: positions 0, 2, 4 are normal; 1, 3, 5 are attacks."""
@@ -135,3 +136,45 @@ def test_to_predictions_uses_greater_or_equal():
     # A score exactly equal to the threshold (0.5) counts as flagged.
     preds = to_predictions(np.array([0.1, 0.5, 0.9]), 0.5)
     assert preds.tolist() == [0, 1, 1]
+
+def test_val_summary_reports_val_rows_only():
+    df = make_cluster_df()          # 300 normal rows + 1 outlier attack (row 300)
+    # Fake view: first 200 rows are fit, the remaining 101 are val.
+    # np.arange(200, 301) = [200, 201, ..., 300] (end is exclusive, like Java loops).
+    view = {"fit": np.arange(0, 200), "val": np.arange(200, 301)}
+    pipe = build_pipeline(df, n_estimators=50)
+    pipe.fit(df.iloc[view["fit"]])
+    summary = val_summary(pipe, df, view)
+    # val has 100 normal rows (200-299) and the 1 outlier: proves it counted val only.
+    assert summary["n_normal"] == 100
+    assert summary["n_attack"] == 1
+    assert 0.0 <= summary["false_alarm_rate"] <= 1.0
+    # The outlier should rank above nearly all normal rows.
+    assert summary["roc_auc"] > 0.9
+
+
+def test_final_scores_locked_by_default():
+    # Deliberately passes junk (None, empty dict). If the lock check were not
+    # the very first thing, the function would crash with a DIFFERENT error
+    # while trying to use None. Getting RuntimeError proves the lock runs first.
+    with pytest.raises(RuntimeError):
+        final_scores(None, None, {}, 0.5)
+
+
+def test_final_scores_returns_all_three_sets_when_unlocked():
+    df = make_cluster_df()
+    view = {
+        "unseen_attack": np.array([300]),
+        "test_normal": np.array([250, 251, 252]),
+        "test_seen_attack": np.array([300]),
+    }
+    pipe = build_pipeline(df, n_estimators=50)
+    pipe.fit(df.iloc[:200])         # [:200] = the first 200 rows
+    results = final_scores(pipe, df, view, threshold=0.5, final=True)
+    # set(dict) = the set of its keys; order doesn't matter in a set.
+    assert set(results) == {"unseen_attack", "test_normal", "test_seen_attack"}
+    # .items() gives (key, value) pairs, like Map.entrySet().
+    for key, part in results.items():
+        assert len(part["scores"]) == len(view[key])
+        # `<=` between sets means "is a subset of": every prediction is 0 or 1.
+        assert set(part["predictions"].tolist()) <= {0, 1}

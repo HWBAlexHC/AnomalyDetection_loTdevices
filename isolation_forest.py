@@ -7,8 +7,9 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-from sklearn.metrics import precision_recall_curve #used by the f1 threshold method
 from sklearn.ensemble import IsolationForest
+# roc_auc_score / average_precision_score = threshold-free "how well are rows ranked?" scores
+from sklearn.metrics import average_precision_score, precision_recall_curve, roc_auc_score
 from sklearn.pipeline import Pipeline
 
 from data import IS_ATTACK
@@ -18,7 +19,7 @@ def normal_fit_positions(df: pd.DataFrame, view: dict[str, np.ndarray]) -> np.nd
     """Row positions of the normal (non-attack) rows inside view["fit"]."""
     fit = view["fit"] #an array of row posistions in the df
     attack_flags = df[IS_ATTACK].to_numpy()[fit] #converting is_attack column into a boolean numpy array, that lines up with fit
-    normal = fit[~attack_flags] #keeping the fit posistions whose row is not an attack, and flipping every boolean value in the array if it is true of false
+    normal = fit[~attack_flags] #flipping booleans first, then the mask keeps the posistions where the flipped value is truea
     if len(normal) == 0:
         raise ValueError("view['fit'] contains no normal rows")
     return normal
@@ -46,6 +47,7 @@ def build_pipeline(
             ),
         ]
     )
+
 
 def anomaly_scores(pipe: Pipeline, df: pd.DataFrame, posistions: np.ndarray) -> np.ndarray:
     """Anomaly score for each row in 'posistions,' where a higher score = more anamalous."""
@@ -107,6 +109,76 @@ def to_predictions(scores: np.ndarray, threshold: float) -> np.ndarray:
     # .astype(int) converts True -> 1, False -> 0 
     return (scores >= threshold).astype(int)
 
+def val_summary(
+    pipe: Pipeline,                 # an already-FITTED pipeline
+    df: pd.DataFrame,
+    view: dict[str, np.ndarray],
+    *,
+    method: str = "fpr",
+    target_fpr: float = 0.01,
+) -> dict[str, float]:              # returns a dict: metric name -> number
+    """Choose the threshold on VAL rows and report how it does there."""
+    val = view["val"]                                   # val row positions only
+    scores = anomaly_scores(pipe, df, val)              # one score per val row
+    is_attack = df[IS_ATTACK].to_numpy()[val]           # True/False per val row
+
+    threshold = choose_threshold(scores, is_attack, method=method, target_fpr=target_fpr)
+    preds = to_predictions(scores, threshold)           # 0/1 per val row
+
+    # A dict literal: {key: value, ...}, like building a HashMap in one go.
+    # float(...) / int(...) convert numpy number types into plain Python
+    # numbers, so the dict prints cleanly and is easy to save later (e.g. as JSON).
+    return {
+        "threshold": threshold,
+        # share of NORMAL val rows flagged (mean of 0/1 = fraction of 1s)
+        "false_alarm_rate": float(preds[~is_attack].mean()),
+        # share of (seen) ATTACK val rows caught
+        "seen_attack_recall": float(preds[is_attack].mean()),
+        # ROC-AUC: chance a random attack scores higher than a random normal row.
+        # 1.0 = perfect ranking, 0.5 = coin flip. It ignores the threshold.
+        "roc_auc": float(roc_auc_score(is_attack, scores)),
+        # PR-AUC (average precision): ranking quality focused on the attacks.
+        "pr_auc": float(average_precision_score(is_attack, scores)),
+        # .sum() on a boolean array counts the Trues.
+        "n_normal": int((~is_attack).sum()),
+        "n_attack": int(is_attack.sum()),
+    }
+
+
+# A module-level constant: ALL_CAPS by convention (Python has no `final`).
+# These are the three holdout_view sets that are for final results only.
+FINAL_KEYS = ("unseen_attack", "test_normal", "test_seen_attack")
+
+
+def final_scores(
+    pipe: Pipeline,
+    df: pd.DataFrame,
+    view: dict[str, np.ndarray],
+    threshold: float,               # must come from val_summary, never chosen on test
+    *,
+    final: bool = False,            # the lock: off unless you explicitly say final=True
+) -> dict[str, dict[str, np.ndarray]]:
+    """Scores and 0/1 predictions for the final-results rows. Locked unless final=True."""
+    # The check comes FIRST, before any test row is read. If you forget the
+    # flag, nothing about the test data is ever computed.
+    if not final:
+        raise RuntimeError(
+            "final_scores touches test rows; call it with final=True only for final results"
+        )
+
+    results = {}                    # empty dict, filled in the loop
+    for key in FINAL_KEYS:
+        positions = view[key]
+        scores = anomaly_scores(pipe, df, positions)
+        # A dict inside a dict, like Map<String, Map<String, double[]>>.
+        # "positions" is included so teammates can look up which rows (and
+        # which attack family) each score belongs to.
+        results[key] = {
+            "positions": positions,
+            "scores": scores,                                # raw: higher = more anomalous
+            "predictions": to_predictions(scores, threshold), # 0/1 using the val threshold
+        }
+    return results
 
 
 if __name__ == "__main__":
@@ -115,7 +187,7 @@ if __name__ == "__main__":
 
     df, _ = load_clean("data/RT_IOT2022.csv") #reutrns a a tuple of (DataFrame, report), where we are only interested in the DataFrame
     splits = load_splits("splits/splits_seed42.json", df)
-    view = holdout_view(df, splits, "ARP_poisioning", val_fold=0) #ARP_poisioning is the attack family we are holding out for testing, and we are using the first fold of the validation set for the training model
+    view = holdout_view(df, splits, "ARP_poisioning", val_fold=0) #ARP_poisioning is the attack family we are holding out for training (used as the unseen attack set), and we are using fold 0 as the validation fold, and the model will train on the other four folds. 
 
     normal = normal_fit_positions(df, view)
     print(f"fit rows: {len(view['fit'])}, normal fit rows: {len(normal)}")
@@ -125,24 +197,18 @@ if __name__ == "__main__":
     n_features = len(pipe.named_steps["prep"].get_feature_names_out()) #lists the columns the model actually sees
     print(f"fitted on {len(normal)} rows, {n_features} features after preprocessing")
 
-    #scoring the val rows and choose thresholds
-    val = view["val"]# row positions of val
-    val_scores = anomaly_scores(pipe, df, val)# one score per val row
-    val_is_attack = df["is_attack"].to_numpy()[val]# True/False per val row
-
-    # A for-each loop over a tuple of two strings .
+    # --- val only: choose thresholds and summarize (no test rows touched) ---
     for method in ("fpr", "f1"):
-        threshold = choose_threshold(val_scores, val_is_attack, method=method)
-        preds = to_predictions(val_scores, threshold)   # 0/1 per val row
-
-        # preds[~val_is_attack] = predictions for normal rows only 
-        # The mean of 0/1 values = the fraction of 1s, so this is the share of
-        # normal rows wrongly flagged.
-        false_alarm_rate = preds[~val_is_attack].mean()
-        # Same idea for attack rows: the share of seen attacks that were caught.
-        seen_attack_recall = preds[val_is_attack].mean()
+        summary = val_summary(pipe, df, view, method=method)
+        # summary['threshold'] = dict lookup inside an f-string. Note the
+        # single quotes inside the double-quoted f-string.
         print(
-            f"[{method}] threshold={threshold:.4f}  "
-            f"val false-alarm rate={false_alarm_rate:.2%}  "
-            f"val seen-attack recall={seen_attack_recall:.2%}"
+            f"[{method}] threshold={summary['threshold']:.4f}  "
+            f"false-alarm={summary['false_alarm_rate']:.2%}  "
+            f"seen-attack recall={summary['seen_attack_recall']:.2%}"
         )
+    # AUCs don't depend on the threshold, so print them once.
+    # (`summary` still exists after the loop: Python loop variables aren't
+    # scoped to the loop like they are in Java.)
+    print(f"val ROC-AUC={summary['roc_auc']:.4f}  PR-AUC={summary['pr_auc']:.4f}  "
+          f"({summary['n_normal']} normal, {summary['n_attack']} attack rows)")
