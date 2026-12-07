@@ -2,9 +2,6 @@
 
     python run_evaluation.py                 # all groups, all 5 folds, 1% budget
     python run_evaluation.py --folds 1       # quick check on fold 0 only
-
-To use real models, replace the entries of MODELS with the teammates' functions
-(same shape as the ones in standins.py).
 """
 from __future__ import annotations
 
@@ -22,12 +19,7 @@ from evaluation import (
     threshold_at_fpr,
 )
 from splits import holdout_view, load_splits
-from standins import gradient_boosting_standin, isolation_forest_standin
-
-MODELS = {
-    "gradient_boosting (stand-in)": gradient_boosting_standin,
-    "isolation_forest (stand-in)": isolation_forest_standin,
-}
+from standins import gradient_boosting_standin
 
 from isolation_forest import build_pipeline, normal_fit_positions, anomaly_scores
 
@@ -35,6 +27,11 @@ def iforest_scorer(df, view):
     pipe = build_pipeline(df)
     pipe.fit(df.iloc[normal_fit_positions(df, view)])
     return lambda idx: anomaly_scores(pipe, df, idx)
+
+MODELS = {
+    "gradient_boosting (stand-in)": gradient_boosting_standin,
+    "isolation_forest": iforest_scorer,
+}
 
 
 def run(df, splits, models, holdouts=None, folds=None, fpr: float = FPR_BUDGET) -> pd.DataFrame:

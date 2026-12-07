@@ -24,7 +24,7 @@ NAMES = {
 }
 MODELS = {
     "gradient_boosting (stand-in)": ("Gradient boosting (supervised)", BLUE),
-    "isolation_forest (stand-in)": ("Isolation Forest (normal traffic only)", ORANGE),
+    "isolation_forest": ("Isolation Forest (normal traffic only)", ORANGE),
 }
 
 
@@ -34,7 +34,7 @@ def main(csv: str = "results/evaluation_standins.csv", out: str = "results/detec
     agg = res.groupby(["holdout", "model"])["detection"].agg(["mean", "min", "max"]).reset_index()
     n_unseen = res.groupby("holdout")["n_unseen"].first()
     gap = agg.pivot(index="holdout", columns="model", values="mean")
-    order = (gap["gradient_boosting (stand-in)"] - gap["isolation_forest (stand-in)"]).sort_values().index.tolist()
+    order = (gap["gradient_boosting (stand-in)"] - gap["isolation_forest"]).sort_values().index.tolist()
 
     fig, ax = plt.subplots(figsize=(9, 5), dpi=200)
     for i, g in enumerate(order):
