@@ -11,7 +11,8 @@ import pandas as pd
 from data import IS_ATTACK, LABEL, load_clean
 from evaluation import threshold_at_fpr
 from splits import holdout_view, load_splits
-from standins import gradient_boosting_standin, isolation_forest_standin
+from run_evaluation import gboost_scorer, iforest_scorer
+
 
 KEY_COLS = ["flow_duration", "fwd_pkts_tot", "bwd_pkts_tot",
             "fwd_pkts_payload.avg", "flow_pkts_per_sec", "id.resp_p"]
@@ -100,15 +101,15 @@ def main() -> None:
     splits = load_splits("splits/splits_seed42.json", df)
 
     print("A1. Isolation Forest (ARP held out): normal flows flagged at the 1% cutoff, all 5 folds")
-    print(flagged_normals_by_family(df, splits, isolation_forest_standin, "ARP_poisioning").to_string())
+    print(flagged_normals_by_family(df, splits, iforest_scorer, "ARP_poisioning").to_string())
 
-    t, thr = score_percentiles(df, splits, isolation_forest_standin, "ARP_poisioning")
+    t, thr = score_percentiles(df, splits, iforest_scorer, "ARP_poisioning")
     print(f"\nA2. Isolation Forest score percentiles, fold 0 (cutoff {thr:.3f})")
     print(t.to_string(index=False))
 
     for title, group in (("B. Gradient boosting, UDP scan held out", "NMAP_UDP_SCAN"),
                          ("C. Gradient boosting, ARP held out", "ARP_poisioning")):
-        share, thr, medians, shares = caught_vs_missed(df, splits, gradient_boosting_standin, group)
+        share, thr, medians, shares = caught_vs_missed(df, splits, gboost_scorer, group)
         print(f"\n{title}: fold 0, cutoff {thr:.4f}, caught {share:.3f}")
         print(medians.to_string())
         for (col, label), d in shares.items():

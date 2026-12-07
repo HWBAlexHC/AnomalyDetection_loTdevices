@@ -1,6 +1,6 @@
 """Chart: detection at the 1% false-alarm budget, by held-out family and model.
 
-    python plot_results.py            # reads results/evaluation_standins.csv
+    python plot_results.py            # reads results/evaluation.csv
 
 Dot = average over the 5 folds. Line = lowest to highest fold.
 """
@@ -23,18 +23,18 @@ NAMES = {
     "NMAP_UDP_SCAN": "Nmap UDP scan alone",
 }
 MODELS = {
-    "gradient_boosting (stand-in)": ("Gradient boosting (supervised)", BLUE),
+    "gradient_boosting": ("Gradient boosting (supervised)", BLUE),
     "isolation_forest": ("Isolation Forest (normal traffic only)", ORANGE),
 }
 
 
-def main(csv: str = "results/evaluation_standins.csv", out: str = "results/detection_by_family.png") -> None:
+def main(csv: str = "results/evaluation.csv", out: str = "results/detection_by_family.png") -> None:
     res = pd.read_csv(csv)
     res = res[res["family"] == "ALL"]
     agg = res.groupby(["holdout", "model"])["detection"].agg(["mean", "min", "max"]).reset_index()
     n_unseen = res.groupby("holdout")["n_unseen"].first()
     gap = agg.pivot(index="holdout", columns="model", values="mean")
-    order = (gap["gradient_boosting (stand-in)"] - gap["isolation_forest"]).sort_values().index.tolist()
+    order = (gap["gradient_boosting"] - gap["isolation_forest"]).sort_values().index.tolist()
 
     fig, ax = plt.subplots(figsize=(9, 5), dpi=200)
     for i, g in enumerate(order):
@@ -59,7 +59,7 @@ def main(csv: str = "results/evaluation_standins.csv", out: str = "results/detec
     ax.legend(loc="upper center", bbox_to_anchor=(0.45, 1.13), ncol=2, frameon=False, fontsize=9.5)
     fig.suptitle("Neither model wins everywhere at a 1% false-alarm budget", x=0.02, ha="left",
                  fontsize=12, color=INK, fontweight="bold")
-    ax.set_title("Dot = average over 5 folds, line = lowest to highest fold. Placeholder models, default settings.",
+    ax.set_title("Dot = average over 5 folds, line = lowest to highest fold. Validation results.",
                  loc="left", fontsize=8.5, color="#555555", pad=34)
     fig.tight_layout(rect=(0, 0, 1, 0.95))
     fig.savefig(out, facecolor="white")
