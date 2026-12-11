@@ -20,22 +20,27 @@ from evaluation import (
 )
 from splits import holdout_view, load_splits
 
-
 from isolation_forest import build_pipeline, normal_fit_positions, anomaly_scores
 from gradient_boost import fit_model, attack_scores
+from baselines import tree_scorer, zscore_scorer
+
 
 def iforest_scorer(df, view):
     pipe = build_pipeline(df)
     pipe.fit(df.iloc[normal_fit_positions(df, view)])
     return lambda idx: anomaly_scores(pipe, df, idx)
 
+
 def gboost_scorer(df, view):
     pipe = fit_model(df, view)
     return lambda idx: attack_scores(pipe, df, idx)
 
+
 MODELS = {
     "gradient_boosting": gboost_scorer,
     "isolation_forest": iforest_scorer,
+    "baseline_tree": tree_scorer,
+    "baseline_zscore": zscore_scorer,
 }
 
 
