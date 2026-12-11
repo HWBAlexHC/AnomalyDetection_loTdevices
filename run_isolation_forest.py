@@ -28,6 +28,7 @@ DATA_PATH = "data/RT_IOT2022.csv"
 SPLITS_PATH = "splits/splits_seed42.json"
 RESULTS_DIR = Path("results")    
 VAL_FOLD = 0
+MAX_SAMPLES = 2048 #2048 for all groups (each chose it on its own val rows)
 TARGET_FPRS = (0.01, 0.02) #report at both 1% and 2% false-alarm targets
 
 
@@ -67,7 +68,7 @@ def run_group(
 ) -> tuple[list[dict], pd.DataFrame, pd.DataFrame | None]:   
     """Fit, choose thresholds on val, and score one held-out group."""
     view = holdout_view(df, splits, group, val_fold=VAL_FOLD)
-    pipe = build_pipeline(df)
+    pipe = build_pipeline(df, max_samples=MAX_SAMPLES) #fixed max_samples per group
     pipe.fit(df.iloc[normal_fit_positions(df, view)]) #normal fit rows only
 
     summary_rows = [] # list of dicts: one summary row per target
