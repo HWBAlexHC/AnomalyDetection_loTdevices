@@ -25,6 +25,7 @@ BUDGETS = (0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.10)
 PREVALENCES = (0.01, 0.001)   # ASSUMED share of real traffic that is attack: 1 in 100, 1 in 1,000
 STYLE = {  # each model drawn next to its own baseline: same colour, baseline dashed
     "gradient_boosting": ("#2166ac", "-"), "baseline_tree": ("#2166ac", "--"),
+    "mlp": ("#7b3294", "-"), "baseline_logistic": ("#7b3294", "--"),
     "isolation_forest": ("#d6604d", "-"), "baseline_zscore": ("#d6604d", "--"),
 }
 NAMES = {"DDOS_Slowloris": "Slowloris", "DOS_SYN_Hping": "SYN flood", "ARP_poisioning": "ARP poisoning",
@@ -98,7 +99,7 @@ def plot(res: pd.DataFrame, out: str) -> None:
     axes[0].set_ylabel("Unseen attack detected")
     axes[0].set_ylim(-0.02, 1.02)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=4, frameon=False, fontsize=8, bbox_to_anchor=(0.5, 0.93))
+    fig.legend(handles, labels, loc="upper center", ncol=len(labels), frameon=False, fontsize=8, bbox_to_anchor=(0.5, 0.93))
     fig.suptitle("Unseen detection vs false-alarm budget (validation, mean of 5 folds; dotted line = 1%). "
                  "The baseline tree's real false-alarm rate is about half its budget because many flows tie.",
                  x=0.01, ha="left", fontsize=10, fontweight="bold")

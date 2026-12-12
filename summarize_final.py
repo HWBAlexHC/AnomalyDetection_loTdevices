@@ -2,6 +2,7 @@ import pandas as pd
 from sklearn.metrics import roc_auc_score
 
 files = {"gboost": "results/gboost_final_rows.csv",
+         "mlp": "results/mlp_final_rows.csv",
          "iforest": "results/iforest_final_rows.csv"}
 out = []
 for model, path in files.items():
