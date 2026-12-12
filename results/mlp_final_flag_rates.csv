@@ -1,0 +1,16 @@
+group,split,pred_fpr_01,pred_fpr_02
+ARP_poisioning,test_normal,0.0108,0.0208
+ARP_poisioning,test_seen_attack,0.9995,0.9996
+ARP_poisioning,unseen_attack,0.4453,0.6688
+DDOS_Slowloris,test_normal,0.0129,0.0295
+DDOS_Slowloris,test_seen_attack,0.9988,0.9997
+DDOS_Slowloris,unseen_attack,0.9962,0.9962
+DOS_SYN_Hping,test_normal,0.0092,0.0141
+DOS_SYN_Hping,test_seen_attack,0.9832,0.9889
+DOS_SYN_Hping,unseen_attack,0.8956,0.938
+NMAP_ALL,test_normal,0.0079,0.0279
+NMAP_ALL,test_seen_attack,0.9987,0.9998
+NMAP_ALL,unseen_attack,0.7364,0.7997
+NMAP_UDP_SCAN,test_normal,0.0137,0.0295
+NMAP_UDP_SCAN,test_seen_attack,0.9989,0.9996
+NMAP_UDP_SCAN,unseen_attack,0.9934,0.9957
