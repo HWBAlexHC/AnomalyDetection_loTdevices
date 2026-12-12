@@ -1,0 +1,61 @@
+model,group,budget,actual,flagged,not_flagged
+Gradient boosting,ARP_poisioning,1%,Normal (test),31,2372
+Gradient boosting,ARP_poisioning,2%,Normal (test),59,2344
+Gradient boosting,ARP_poisioning,1%,Seen attack (test),19654,1
+Gradient boosting,ARP_poisioning,2%,Seen attack (test),19654,1
+Gradient boosting,ARP_poisioning,1%,Unseen family,7238,382
+Gradient boosting,ARP_poisioning,2%,Unseen family,7384,236
+Gradient boosting,DDOS_Slowloris,1%,Normal (test),25,2378
+Gradient boosting,DDOS_Slowloris,2%,Normal (test),57,2346
+Gradient boosting,DDOS_Slowloris,1%,Seen attack (test),21068,5
+Gradient boosting,DDOS_Slowloris,2%,Seen attack (test),21072,1
+Gradient boosting,DDOS_Slowloris,1%,Unseen family,532,0
+Gradient boosting,DDOS_Slowloris,2%,Unseen family,532,0
+Gradient boosting,DOS_SYN_Hping,1%,Normal (test),23,2380
+Gradient boosting,DOS_SYN_Hping,2%,Normal (test),50,2353
+Gradient boosting,DOS_SYN_Hping,1%,Seen attack (test),3157,4
+Gradient boosting,DOS_SYN_Hping,2%,Seen attack (test),3160,1
+Gradient boosting,DOS_SYN_Hping,1%,Unseen family,90089,0
+Gradient boosting,DOS_SYN_Hping,2%,Unseen family,90089,0
+Gradient boosting,NMAP_ALL,1%,Normal (test),25,2378
+Gradient boosting,NMAP_ALL,2%,Normal (test),63,2340
+Gradient boosting,NMAP_ALL,1%,Seen attack (test),19653,2
+Gradient boosting,NMAP_ALL,2%,Seen attack (test),19654,1
+Gradient boosting,NMAP_ALL,1%,Unseen family,5996,1626
+Gradient boosting,NMAP_ALL,2%,Unseen family,6573,1049
+Gradient boosting,NMAP_UDP_SCAN,1%,Normal (test),22,2381
+Gradient boosting,NMAP_UDP_SCAN,2%,Normal (test),59,2344
+Gradient boosting,NMAP_UDP_SCAN,1%,Seen attack (test),20658,5
+Gradient boosting,NMAP_UDP_SCAN,2%,Seen attack (test),20662,1
+Gradient boosting,NMAP_UDP_SCAN,1%,Unseen family,1327,1255
+Gradient boosting,NMAP_UDP_SCAN,2%,Unseen family,2573,9
+Isolation Forest,ARP_poisioning,1%,Normal (test),29,2374
+Isolation Forest,ARP_poisioning,2%,Normal (test),46,2357
+Isolation Forest,ARP_poisioning,1%,Seen attack (test),17516,2139
+Isolation Forest,ARP_poisioning,2%,Seen attack (test),19620,35
+Isolation Forest,ARP_poisioning,1%,Unseen family,870,6750
+Isolation Forest,ARP_poisioning,2%,Unseen family,4303,3317
+Isolation Forest,DDOS_Slowloris,1%,Normal (test),29,2374
+Isolation Forest,DDOS_Slowloris,2%,Normal (test),46,2357
+Isolation Forest,DDOS_Slowloris,1%,Seen attack (test),17658,3415
+Isolation Forest,DDOS_Slowloris,2%,Seen attack (test),20394,679
+Isolation Forest,DDOS_Slowloris,1%,Unseen family,189,343
+Isolation Forest,DDOS_Slowloris,2%,Unseen family,529,3
+Isolation Forest,DOS_SYN_Hping,1%,Normal (test),29,2374
+Isolation Forest,DOS_SYN_Hping,2%,Normal (test),46,2357
+Isolation Forest,DOS_SYN_Hping,1%,Seen attack (test),1557,1604
+Isolation Forest,DOS_SYN_Hping,2%,Seen attack (test),2482,679
+Isolation Forest,DOS_SYN_Hping,1%,Unseen family,80955,9134
+Isolation Forest,DOS_SYN_Hping,2%,Unseen family,90089,0
+Isolation Forest,NMAP_ALL,1%,Normal (test),29,2374
+Isolation Forest,NMAP_ALL,2%,Normal (test),46,2357
+Isolation Forest,NMAP_ALL,1%,Seen attack (test),16363,3292
+Isolation Forest,NMAP_ALL,2%,Seen attack (test),19005,650
+Isolation Forest,NMAP_ALL,1%,Unseen family,6696,926
+Isolation Forest,NMAP_ALL,2%,Unseen family,7470,152
+Isolation Forest,NMAP_UDP_SCAN,1%,Normal (test),29,2374
+Isolation Forest,NMAP_UDP_SCAN,2%,Normal (test),46,2357
+Isolation Forest,NMAP_UDP_SCAN,1%,Seen attack (test),17369,3294
+Isolation Forest,NMAP_UDP_SCAN,2%,Seen attack (test),20011,652
+Isolation Forest,NMAP_UDP_SCAN,1%,Unseen family,1664,918
+Isolation Forest,NMAP_UDP_SCAN,2%,Unseen family,2438,144
