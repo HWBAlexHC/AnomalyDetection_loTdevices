@@ -22,6 +22,7 @@ from splits import holdout_view, load_splits
 
 from isolation_forest import build_pipeline, normal_fit_positions, anomaly_scores
 from gradient_boost import fit_model, attack_scores
+import mlp
 from baselines import tree_scorer, zscore_scorer
 
 
@@ -36,8 +37,14 @@ def gboost_scorer(df, view):
     return lambda idx: attack_scores(pipe, df, idx)
 
 
+def mlp_scorer(df, view):
+    pipe = mlp.fit_model(df, view)
+    return lambda idx: mlp.attack_scores(pipe, df, idx)
+
+
 MODELS = {
     "gradient_boosting": gboost_scorer,
+    "mlp": mlp_scorer,
     "isolation_forest": iforest_scorer,
     "baseline_tree": tree_scorer,
     "baseline_zscore": zscore_scorer,

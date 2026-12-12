@@ -11,7 +11,7 @@ import pandas as pd
 from data import IS_ATTACK, LABEL, load_clean
 from evaluation import threshold_at_fpr
 from splits import holdout_view, load_splits
-from run_evaluation import gboost_scorer, iforest_scorer
+from run_evaluation import gboost_scorer, iforest_scorer, mlp_scorer
 
 
 KEY_COLS = ["flow_duration", "fwd_pkts_tot", "bwd_pkts_tot",
@@ -107,13 +107,14 @@ def main() -> None:
     print(f"\nA2. Isolation Forest score percentiles, fold 0 (cutoff {thr:.3f})")
     print(t.to_string(index=False))
 
-    for title, group in (("B. Gradient boosting, UDP scan held out", "NMAP_UDP_SCAN"),
-                         ("C. Gradient boosting, ARP held out", "ARP_poisioning")):
-        share, thr, medians, shares = caught_vs_missed(df, splits, gboost_scorer, group)
-        print(f"\n{title}: fold 0, cutoff {thr:.4f}, caught {share:.3f}")
-        print(medians.to_string())
-        for (col, label), d in shares.items():
-            print(f"  {col} ({label}): {d}")
+    supervised = (("Gradient boosting", gboost_scorer), ("MLP", mlp_scorer))
+    for letter, (held_out, group) in (("B", ("UDP scan", "NMAP_UDP_SCAN")), ("C", ("ARP", "ARP_poisioning"))):
+        for model, scorer in supervised:  # same table for both supervised models, so misses can be compared
+            share, thr, medians, shares = caught_vs_missed(df, splits, scorer, group)
+            print(f"\n{letter}. {model}, {held_out} held out: fold 0, cutoff {thr:.4f}, caught {share:.3f}")
+            print(medians.to_string())
+            for (col, label), d in shares.items():
+                print(f"  {col} ({label}): {d}")
 
     print("\nD. One-way single-packet UDP flows by family")
     print(lookalike_counts(df).to_string())

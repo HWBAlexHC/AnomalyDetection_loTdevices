@@ -14,7 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import pandas as pd
 
-BLUE, ORANGE, INK, GRID = "#2166ac", "#d6604d", "#222222", "#e6e6e6"
+BLUE, PURPLE, ORANGE, INK, GRID = "#2166ac", "#7b3294", "#d6604d", "#222222", "#e6e6e6"
 NAMES = {
     "ARP_poisioning": "ARP poisoning",
     "DDOS_Slowloris": "Slowloris",
@@ -24,25 +24,29 @@ NAMES = {
 }
 MODELS = {
     "gradient_boosting": ("Gradient boosting (supervised)", BLUE),
+    "mlp": ("MLP (supervised)", PURPLE),
     "isolation_forest": ("Isolation Forest (normal traffic only)", ORANGE),
 }
+ROW_GAP = 0.22  # vertical distance between the models' lines within one family
 
 
 def main(csv: str = "results/evaluation.csv", out: str = "results/detection_by_family.png") -> None:
     res = pd.read_csv(csv)
     res = res[res["family"] == "ALL"]
+    models = {m: v for m, v in MODELS.items() if m in set(res["model"])}  # models in csv
     agg = res.groupby(["holdout", "model"])["detection"].agg(["mean", "min", "max"]).reset_index()
     n_unseen = res.groupby("holdout")["n_unseen"].first()
     gap = agg.pivot(index="holdout", columns="model", values="mean")
     order = (gap["gradient_boosting"] - gap["isolation_forest"]).sort_values().index.tolist()
 
-    fig, ax = plt.subplots(figsize=(9, 5), dpi=200)
+    fig, ax = plt.subplots(figsize=(9, 5.6), dpi=200)
+    offsets = [ROW_GAP * ((len(models) - 1) / 2 - k) for k in range(len(models))]  # centred on each family's row
     for i, g in enumerate(order):
-        for k, (m, (label, color)) in enumerate(MODELS.items()):
+        for (m, (label, color)), dy in zip(models.items(), offsets):
             r = agg[(agg.holdout == g) & (agg.model == m)].iloc[0]
-            y = i + (0.13 if k == 0 else -0.13)
+            y = i + dy
             ax.plot([r["min"], r["max"]], [y, y], color=color, lw=1.6, solid_capstyle="round", zorder=2)
-            ax.plot([r["mean"]], [y], "o", color=color, ms=8, mec="white", mew=1.5, zorder=3)
+            ax.plot([r["mean"]], [y], "o", color=color, ms=7, mec="white", mew=1.5, zorder=3)
     ax.set_yticks(range(len(order)))
     ax.set_yticklabels([f"{NAMES[g]}  ({n_unseen[g]:,} flows)" for g in order], fontsize=9.5, color=INK)
     ax.set_xlim(-0.02, 1.02)
@@ -54,10 +58,11 @@ def main(csv: str = "results/evaluation.csv", out: str = "results/detection_by_f
         ax.spines[s].set_visible(False)
     ax.spines["bottom"].set_color("#999999")
     ax.tick_params(length=0, colors=INK)
-    for m, (label, color) in MODELS.items():
-        ax.plot([], [], "o", color=color, label=label, ms=8)
-    ax.legend(loc="upper center", bbox_to_anchor=(0.45, 1.13), ncol=2, frameon=False, fontsize=9.5)
-    fig.suptitle("Neither model wins everywhere at a 1% false-alarm budget", x=0.02, ha="left",
+    for m, (label, color) in models.items():
+        ax.plot([], [], "o", color=color, label=label, ms=7)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.42, 1.13), ncol=len(models), frameon=False, fontsize=9,
+              handletextpad=0.3, columnspacing=1.2)
+    fig.suptitle("Detection of unseen attacks at a 1% false-alarm budget", x=0.02, ha="left",
                  fontsize=12, color=INK, fontweight="bold")
     ax.set_title("Dot = average over 5 folds, line = lowest to highest fold. Validation results.",
                  loc="left", fontsize=8.5, color="#555555", pad=34)
