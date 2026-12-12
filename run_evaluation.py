@@ -23,7 +23,7 @@ from splits import holdout_view, load_splits
 from isolation_forest import build_pipeline, normal_fit_positions, anomaly_scores
 from gradient_boost import fit_model, attack_scores
 import mlp
-from baselines import tree_scorer, zscore_scorer
+from baselines import logistic_scorer, tree_scorer, zscore_scorer
 
 
 def iforest_scorer(df, view):
@@ -47,6 +47,7 @@ MODELS = {
     "mlp": mlp_scorer,
     "isolation_forest": iforest_scorer,
     "baseline_tree": tree_scorer,
+    "baseline_logistic": logistic_scorer,
     "baseline_zscore": zscore_scorer,
 }
 

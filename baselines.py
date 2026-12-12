@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
+from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeClassifier
 
@@ -15,6 +16,18 @@ def tree_scorer(df, view, max_depth: int = 3):
     pipe = Pipeline([
         ("prep", build_preprocessor(df, log_scale=False)),
         ("tree", DecisionTreeClassifier(max_depth=max_depth, class_weight="balanced", random_state=42)),
+    ])
+    pipe.fit(df.iloc[fit], df[IS_ATTACK].to_numpy()[fit])
+    return lambda idx: pipe.predict_proba(df.iloc[idx])[:, 1]  # P(attack)
+
+
+def logistic_scorer(df, view):
+    """Supervised baseline for the MLP: logistic regression, which works like a neural net"""
+    fit = view["fit"]
+    pipe = Pipeline([
+        ("prep", build_preprocessor(df, log_scale=True)),  # same scaled inputs as the MLP
+        # no class_weight, to match the MLP: the only difference left is the hidden layers
+        ("logreg", LogisticRegression(max_iter=1000)),
     ])
     pipe.fit(df.iloc[fit], df[IS_ATTACK].to_numpy()[fit])
     return lambda idx: pipe.predict_proba(df.iloc[idx])[:, 1]  # P(attack)

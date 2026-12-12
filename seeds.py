@@ -12,6 +12,7 @@ import pandas as pd
 from combine import normal_rank
 from data import IS_ATTACK, load_clean
 from evaluation import FPR_BUDGET, threshold_at_fpr
+import mlp
 from gradient_boost import attack_scores, fit_model
 from isolation_forest import anomaly_scores, build_pipeline, normal_fit_positions
 from splits import holdout_view, make_splits
@@ -19,11 +20,13 @@ from splits import holdout_view, make_splits
 SEEDS = (42, 1, 2, 3, 4)
 
 
-def fit_both(df, view, seed):
+def fit_all(df, view, seed):
     gb = fit_model(df, view, random_state=seed)
+    nn = mlp.fit_model(df, view, random_state=seed)  # the seed also sets the MLP's starting weights
     iso = build_pipeline(df, random_state=seed)
     iso.fit(df.iloc[normal_fit_positions(df, view)])
-    return (lambda idx: attack_scores(gb, df, idx)), (lambda idx: anomaly_scores(iso, df, idx))
+    return ((lambda idx: attack_scores(gb, df, idx)), (lambda idx: mlp.attack_scores(nn, df, idx)),
+            (lambda idx: anomaly_scores(iso, df, idx)))
 
 
 def main() -> None:
@@ -37,12 +40,13 @@ def main() -> None:
             view = holdout_view(df, splits, group, val_fold=0)
             val = view["val"]
             parts = {"normal": val[~attack[val]], "seen": val[attack[val]], "unseen": view["unseen_attack"]}
-            gb, iso = fit_both(df, view, seed)
+            gb, nn, iso = fit_all(df, view, seed)
             s_gb = {k: gb(i) for k, i in parts.items()}
+            s_mlp = {k: nn(i) for k, i in parts.items()}
             s_if = {k: iso(i) for k, i in parts.items()}
 
             flags = {}
-            for name, s in (("gradient_boosting", s_gb), ("isolation_forest", s_if)):
+            for name, s in (("gradient_boosting", s_gb), ("mlp", s_mlp), ("isolation_forest", s_if)):
                 thr = threshold_at_fpr(s["normal"], FPR_BUDGET)
                 flags[name] = {k: s[k] > thr for k in parts}
             r_gb, r_if = normal_rank(s_gb["normal"]), normal_rank(s_if["normal"])
@@ -59,7 +63,7 @@ def main() -> None:
     Path("results").mkdir(exist_ok=True)
     res.to_csv("results/seeds.csv", index=False)
     pd.set_option("display.width", 220)
-    order = ["gradient_boosting", "isolation_forest", "or_max"]
+    order = ["gradient_boosting", "mlp", "isolation_forest", "or_max"]
 
     print("\n1. False alarms and seen recall, mean over seeds and groups")
     print(res.groupby("method")[["false_alarm", "seen_recall"]].mean().loc[order].round(4).to_string())
@@ -76,6 +80,9 @@ def main() -> None:
 
     print("\n4. Seeds where Isolation Forest beats gradient boosting")
     print((win["isolation_forest"] > win["gradient_boosting"]).groupby(level="group").sum().to_string())
+
+    print("\n5. Seeds where the MLP beats gradient boosting")
+    print((win["mlp"] > win["gradient_boosting"]).groupby(level="group").sum().to_string())
 
 
 if __name__ == "__main__":
